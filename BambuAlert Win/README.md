@@ -19,7 +19,7 @@ Para remover cadastros locais, selecione as A1 em **Cadastradas** com **Ctrl + c
 
 ## Primeiro teste com uma A1
 
-1. Abra `Abrir Bambu Alertas.bat`. O iniciador usa uma versão corrigida do Python com Tk, como Python 3.14.10. Na primeira abertura, confere o SHA-256 da biblioteca MQTT incluída e instala a dependência localmente.
+1. Instale o [Python 3.14.10](https://www.python.org/downloads/release/python-31410/) ou uma atualização mais recente da série 3.14 com pip e Tcl/Tk. Abra `Abrir Bambu Alertas.bat`. Na primeira abertura a partir do código-fonte, o iniciador baixa a biblioteca MQTT do PyPI, verifica seu SHA-256 e a instala no ambiente do app. Se a dependência vier incluída em um ZIP de distribuição offline, o iniciador usa a cópia do ZIP.
 2. Abra a aba **Impressoras**. Com a A1 ligada, confirme que o computador consegue acessar o IP dela pela rede local. Localize o IP, número de série e código de acesso LAN nas configurações da impressora ou no Bambu Studio.
 3. Preencha os campos, clique em **Salvar cadastro** e depois em **Testar conexão**. O botão **Nova impressora** permite cadastrar outra A1. Ao selecionar uma impressora cadastrada, o código LAN salvo é preenchido automaticamente.
 4. Confira o estado da impressão e, quando a A1 os enviar, os dados do AMS, os diagnósticos e a versão do firmware. A descrição do erro aparece ao lado do código quando consta nas mensagens do Bambu Studio. Se a sessão abrir sem retornar o estado, tente novamente durante uma impressão.

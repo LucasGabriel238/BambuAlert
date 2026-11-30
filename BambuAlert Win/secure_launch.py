@@ -45,10 +45,17 @@ def prepare_runtime(app: Path) -> Path:
         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
     if probe.returncode or not marker.is_file() or marker.read_text(encoding="ascii") != checksum:
+        vendor = app / "vendor"
+        wheel = vendor / f"paho_mqtt-{DEPENDENCY_VERSION}-py3-none-any.whl"
+        package_source = (
+            ["--no-index", "--find-links", str(vendor)] if wheel.is_file()
+            else ["--index-url", "https://pypi.org/simple"]
+        )
         subprocess.run(
             [str(executable), "-I", "-B", "-m", "pip", "--isolated", "install", "--disable-pip-version-check",
-             "--no-index", "--find-links", str(app / "vendor"), "--only-binary", ":all:",
-             "--require-hashes", "--no-deps", "--force-reinstall", "-r", str(requirements)],
+             *package_source, "--only-binary", ":all:", "--require-hashes", "--no-deps",
+             "--force-reinstall", "-r", str(requirements)],
+            env={**os.environ, "PIP_CONFIG_FILE": os.devnull},
             check=True,
         )
         marker.write_text(checksum, encoding="ascii")

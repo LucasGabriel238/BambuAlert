@@ -1,11 +1,14 @@
 /Distribuicao/
 /BambuAlert files/
+*.zip
+vendor/
 .venv/
 .venv-verified*/
 __pycache__/
 *.py[cod]
 *.db
 *.db-wal
+*.db-journal
 *.db-shm
 *.sqlite*
 *.key
