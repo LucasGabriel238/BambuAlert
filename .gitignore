@@ -1,0 +1,16 @@
+/Distribuicao/
+/BambuAlert files/
+.venv/
+.venv-verified*/
+__pycache__/
+*.py[cod]
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*
+*.key
+*.pfx
+*.p12
+.env
+.env.*
+.DS_Store
