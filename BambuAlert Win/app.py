@@ -387,9 +387,8 @@ class PrinterApp:
                 self.clear_connection_check(serial)
                 if printer.address:
                     self.connection_checks[serial] = self.connection_pool.submit(is_printer_reachable, printer.address)
-            tags = ("offline",) if serial in self.offline_serials else ()
             address = printer.address or self.locale.text("IP pendente")
-            self.list.insert("", "end", iid=serial, values=(printer.name, address), tags=tags)
+            self.list.insert("", "end", iid=serial, values=(printer.name, address))
         if self.connection_checks and self.connection_timer is None:
             self.connection_timer = self.root.after(100, self.apply_connection_checks)
         self.sync_monitors()
@@ -409,11 +408,16 @@ class PrinterApp:
             del self.connection_checks[serial]
             if not check.result():
                 self.offline_serials.add(serial)
-                self.list.item(serial, tags=("offline",))
+            self.update_connection_tag(serial)
         if self.connection_checks:
             self.connection_timer = self.root.after(100, self.apply_connection_checks)
         if self.tabs.select() == str(self.dashboard):
             self.refresh_dashboard()
+
+    def update_connection_tag(self, serial: str):
+        active, status = self.monitor_status.get(serial, (False, MONITOR_CONNECTING))
+        unavailable = not active and (status != MONITOR_CONNECTING or serial in self.offline_serials)
+        self.list.item(serial, tags=("offline",) if unavailable else ())
 
     def close_background_work(self, event):
         if event.widget is not self.root:
@@ -441,6 +445,7 @@ class PrinterApp:
                 self.monitor.pause(serial)
                 self.live_snapshots.pop(serial, None)
                 self.monitor_status[serial] = (False, "Informe o IP local para receber alertas.")
+                self.update_connection_tag(serial)
                 continue
             try:
                 code = self.store.lan_code(serial)
@@ -453,6 +458,7 @@ class PrinterApp:
             elif self.monitor.watch(printer, code):
                 self.live_snapshots.pop(serial, None)
                 self.monitor_status[serial] = (False, MONITOR_CONNECTING)
+            self.update_connection_tag(serial)
         self.show_monitor_status()
         if self.tabs.select() == str(self.dashboard):
             self.refresh_dashboard()
@@ -503,6 +509,7 @@ class PrinterApp:
                 self.live_snapshots[update.serial] = update.snapshot
                 if update.snapshot.received_at is not None:
                     self.last_telemetry[update.serial] = update.snapshot.received_at
+            self.update_connection_tag(update.serial)
         self.show_monitor_status()
         if monitor_changed and self.tabs.select() == str(self.dashboard):
             self.refresh_dashboard()
@@ -696,6 +703,8 @@ class PrinterApp:
             message = phrase("1 cadastro salvo.") if count == 1 else phrase("{count} cadastros salvos.", count=count)
             if pending:
                 message = phrase("{first} {second}", first=message, second=phrase("{count} com IP pendente.", count=pending))
+            if any(self.monitor_status.get(printer.serial) == (False, MONITOR_NEEDS_CODE) for printer in imports):
+                message = phrase("{first} {second}", first=message, second=phrase(MONITOR_NEEDS_CODE))
             self.notice.set(message)
             dialog.destroy()
 
@@ -707,6 +716,7 @@ class PrinterApp:
         save_button = ttk.Button(actions, text=t("Salvar selecionadas"), command=save_selected, style="Action.TButton")
         save_button.pack(side="left")
         feedback = self.locale.variable(dialog)
+        feedback.set(MONITOR_NEEDS_CODE)
         ttk.Label(panel, textvariable=feedback, wraplength=450).grid(row=4, column=0, columnspan=2, sticky="w")
         choices.bind("<<TreeviewSelect>>", update_actions)
         choices.bind("<Double-1>", fill_form)
@@ -819,7 +829,7 @@ class PrinterApp:
         confirmed = messagebox.askyesno(
             t(title),
             t(question),
-            detail=detail,
+            detail=f"{detail}\n\n{t('A remoção também apaga os códigos LAN salvos no Bambu Alertas.')}",
             default=messagebox.NO,
             parent=self.root,
         )
@@ -861,12 +871,14 @@ class PrinterApp:
         self.fields["name"].set(printer.name)
         self.fields["address"].set(printer.address)
         self.fields["serial"].set(printer.serial)
-        self.fields["code"].set(access_code)
         self.list.selection_set(printer.serial)
         self.list.see(printer.serial)
-        message = phrase("Cadastro e código LAN salvos." if access_code else "Cadastro salvo.")
+        self.load_saved_lan_code(printer.serial)
+        message = phrase("Cadastro e código LAN salvos." if self.fields["code"].get() else "Cadastro salvo.")
         if not printer.address:
             message = phrase("{first} {second}", first=message, second=phrase("Preencha o IP local para testar a conexão."))
+        elif not self.fields["code"].get():
+            message = phrase("{first} {second}", first=message, second=phrase(MONITOR_NEEDS_CODE))
         self.notice.set(message)
 
     def start_test(self):
