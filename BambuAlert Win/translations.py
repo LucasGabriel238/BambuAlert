@@ -196,6 +196,11 @@ TRANSLATIONS = {
         "Introduce el código de acceso LAN manualmente",
         "需要手动填写局域网访问码",
     ),
+    "A remoção também apaga os códigos LAN salvos no Bambu Alertas.": (
+        "Removing the printers also deletes their saved LAN access codes from Bambu Alertas.",
+        "Al eliminar las impresoras también se borran sus códigos de acceso LAN de Bambu Alertas.",
+        "移除打印机也会删除 Bambu Alertas 中保存的局域网访问码。",
+    ),
     "Não foi possível salvar as impressoras selecionadas.": (
         "Could not save the selected printers.",
         "No se pudieron guardar las impresoras seleccionadas.",
